@@ -1,0 +1,54 @@
+==============================================================
+ tb_memory : ram_256x8 and rom_256x12
+==============================================================
+PASS  T1  RAM write/read 0x00 : wrote 0xA5, read 0xA5
+PASS  T2  RAM write/read 0x01 : wrote 0x5A, read 0x5A
+PASS  T3  RAM write/read 0x10 : wrote 0x3C, read 0x3C
+PASS  T4  RAM write/read 0xFF : wrote 0xC3, read 0xC3
+PASS  T5  RAM inverted pattern : 0x00=5A 0x01=A5 0x10=C3 0xFF=3C read back correctly
+PASS  T6  RAM no write when we=0 : din=0xFF with we=0, M[0x01] still 0xA5
+PASS  T7  read-during-write (same edge) : dout = 0x3C = OLD data -> behavior is READ-OLD
+PASS  T8  read after that write : next edge dout = 0x99 = new data stored
+PASS  T9  ROM asynchronous read : ROM[0x00]=0x0F0 (LOAD 0xF0), ROM[0x10]=0x3F5 (SUB 0xF5) without a clock edge
+PASS  T10 ROM program 0x00-0x12 : 19 instruction words match; ROM[0x12] = 0x700 (HLT)
+PASS  T11 ROM data table 0xF0-0xF5 : opcode 1111 (NOP) with values 10,20,30,40,50,25
+PASS  T12 ROM unused locations : 231 of 231 unused words = 0x700 (HLT)
+SUMMARY tb_memory : 12 test cases, 12 PASS, 0 FAIL
+RESULT  tb_memory : ALL TESTS PASSED
+==============================================================
+==============================================================
+ tb_alu8 : exhaustive ALU test and AC register test
+==============================================================
+PASS  T1  ALU ADD exhaustive : 65536/65536 pairs correct (y, carry, zero)
+PASS  T2  ALU SUB exhaustive : 65536/65536 pairs correct (y, carry=no borrow, zero)
+PASS  T3  ALU AND exhaustive : 65536/65536 pairs correct
+PASS  T4  ALU PASS (LOAD) exhaustive : 65536/65536 pairs correct
+PASS  T5  ALU program values : 100+50=0x96 (C=0), 150-25=0x7D (C=1), 25-150=0x83 (C=0, borrow)
+PASS  T6  AC synchronous reset : reset has priority over load: AC=0x00, Z=1, C=0
+PASS  T7  AC load value and flags : AC=0x96, Z=0, C=1 loaded on the rising edge
+PASS  T8  AC hold when load=0 : AC stays 0x96
+SUMMARY tb_alu8 : 8 test cases, 8 PASS, 0 FAIL
+RESULT  tb_alu8 : ALL TESTS PASSED
+==============================================================
+==============================================================
+ tb_computer : accumulator computer, required test program
+==============================================================
+PASS  T1  program reaches HLT : halt = 1 after 58 clock cycles at 1211 ns (timeout guard 2000)
+PASS  T2  final PC and AC : PC_out = 0x13, AC_out = 0x7D = 125
+PASS  T3  M[0x20] = 150 : M[0x20] = 0x96 = 150 (expected 0x96 = 150)
+PASS  T4  M[0x21] = 125 : M[0x21] = 0x7D = 125 (expected 0x7D = 125)
+PASS  T5  data at 0x10-0x14 : 10, 20, 30, 40, 50 stored by the program
+PASS  T6  HLT stops execution : PC frozen at 0x13 for 20 more cycles
+PASS  T7  in-system write of RAM : M[0xF4] changed 0x32 -> 0x3C (data[4]: 50 -> 60) while the simulation runs
+PASS  T8  re-run reaches HLT : halt = 1 after 58 clock cycles
+PASS  T9  new data[4] : M[0x14] = 0x3C = 60
+PASS  T10 new sum : M[0x20] = 0xA0 = 160 (was 150, expected 160)
+PASS  T11 new result : M[0x21] = 0x87 = 135 (was 125, expected 135)
+PASS  T12 coverage program halts : halt after 37 cycles, PC_out = 0x12
+PASS  T13 AND : 0x0A and 0x06 = 0x02
+PASS  T14 JZ taken, JZ not taken, JMP : skipped STOREs never wrote M[0x31] (= 0x00)
+PASS  T15 ADD wrap-around : 0xF0 + 0x20 = 0x10 (carry out)
+PASS  T16 undefined opcode = NOP : opcode 1000 left M[0xF1] = 0x06
+SUMMARY tb_computer : 16 test cases, 16 PASS, 0 FAIL
+RESULT  tb_computer : ALL TESTS PASSED
+==============================================================

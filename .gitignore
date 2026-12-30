@@ -1,0 +1,7 @@
+sim/build/
+sim/work/
+sim/transcript*
+sim/modelsim.ini
+sim/vsim.wlf
+*.o
+*.cf
