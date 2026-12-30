@@ -14,3 +14,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y ghdl
       - run: ./sim/run_ghdl.sh
+
+  fpga:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ghdl yosys nextpnr-ice40
+      - run: ./synth/ice40.sh

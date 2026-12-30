@@ -1,5 +1,6 @@
 sim/build/
 sim/work/
+synth/build/
 sim/transcript*
 sim/modelsim.ini
 sim/vsim.wlf

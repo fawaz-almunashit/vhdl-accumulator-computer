@@ -45,6 +45,78 @@ Bits 11 to 8 hold the opcode and bits 7 to 0 hold a RAM or jump address.
 | `0111` | `HLT` | Stop |
 | `1xxx` | `NOP` | No operation |
 
+## Inside the control unit
+
+The [controller](rtl/controller.vhd) is a state machine that raises these signals. A signal that is not listed keeps its default (0, or PASS for `alu_op`), so no output is ever undefined.
+
+| State | Instruction | Signals | Effect on the clock edge |
+| --- | --- | --- | --- |
+| FETCH | all | `ir_load` `pc_inc` | IR ← ROM[PC], PC ← PC + 1 |
+| DECODE | all | none | the RAM reads M[IR(7:0)] |
+| EXECUTE | `LOAD` `ADD` `SUB` `AND` | `ac_load`, `alu_op` = `11` `00` `01` `10` | AC, Z and C ← ALU result |
+| EXECUTE | `STORE` | `ram_we` | M[IR(7:0)] ← AC |
+| EXECUTE | `JMP` | `pc_load` | PC ← IR(7:0) |
+| EXECUTE | `JZ` | `pc_load` = Z | PC ← IR(7:0) only when Z = 1 |
+| EXECUTE | `HLT` | none | next state is HALT |
+| HALT | | `halt` | nothing changes until reset |
+
+**Arithmetic.** The [ALU](rtl/alu8.vhd) works with 9 bits, so bit 8 is the carry:
+
+- `ADD`: {C, y} = a + b
+- `SUB`: {C, y} = a + not b + 1, so C = 1 means a ≥ b and C = 0 means a borrow
+- Z = 1 when the 8-bit result is zero
+
+```vhdl
+when "01" =>                                    -- SUB = a + not b + 1
+  sum := unsigned('0' & a) + unsigned('0' & (not b)) + 1;
+  r   := std_logic_vector(sum(7 downto 0));
+  c   := sum(8);
+```
+
+**Timing.** An instruction takes 3 clock cycles, so a program of n instructions halts after 3n + 1 cycles.
+
+<details>
+<summary>The test program, 19 instructions</summary>
+
+```text
+Addr  Word  Instruction   Result
+00    0F0   LOAD  F0      AC = 10
+01    110   STORE 10      M[10] = 10
+02    0F1   LOAD  F1      AC = 20
+03    111   STORE 11      M[11] = 20
+04    0F2   LOAD  F2      AC = 30
+05    112   STORE 12      M[12] = 30
+06    0F3   LOAD  F3      AC = 40
+07    113   STORE 13      M[13] = 40
+08    0F4   LOAD  F4      AC = 50
+09    114   STORE 14      M[14] = 50
+0A    010   LOAD  10      AC = 10
+0B    211   ADD   11      AC = 30
+0C    212   ADD   12      AC = 60
+0D    213   ADD   13      AC = 100
+0E    214   ADD   14      AC = 150
+0F    120   STORE 20      M[20] = 150
+10    3F5   SUB   F5      AC = 150 - 25 = 125
+11    121   STORE 21      M[21] = 125
+12    700   HLT           3 x 19 + 1 = 58 cycles
+```
+
+There is no instruction that loads a constant, so the program reads its data from a table that the RAM holds at power-up (F0 to F5).
+
+</details>
+
+## Size and speed on an FPGA
+
+[`synth/ice40.sh`](synth/ice40.sh) turns the design into a real circuit for a small, low-cost FPGA with the open-source tools GHDL, Yosys and nextpnr:
+
+| Lattice iCE40 HX1K | Used |
+| --- | --- |
+| Logic cells | 147 of 1,280 (11%) |
+| Block RAMs | 2 of 16: one for the data RAM, one for the ROM with the instruction register |
+| Maximum clock | about 100 MHz, or 33 million instructions per second |
+
+These are results after placement and routing, not measurements on a board.
+
 ## Test results
 
 | Testbench | What it checks | Result |
@@ -79,6 +151,7 @@ vsim -do wave.do       # open the waveform view
 rtl/   design: one file for each block, plus computer_top.vhd
 tb/    self-checking testbenches
 sim/   scripts for GHDL and ModelSim
+synth/ script for the FPGA size and speed
 docs/  waveforms and test log
 ```
 
