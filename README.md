@@ -11,19 +11,19 @@ A small working computer designed from its registers up: program counter, instru
 ## Architecture
 
 ```mermaid
-flowchart LR
-    PC[PC<br>8 bits] -->|address| ROM[Instruction ROM<br>256 × 12]
-    ROM --> IR[IR<br>12 bits]
+%%{init: {"flowchart": {"rankSpacing": 32, "nodeSpacing": 32, "padding": 10}}}%%
+flowchart TD
+    PC[Program counter<br>8 bits] -->|address| ROM[Instruction ROM<br>256 × 12]
+    ROM --> IR[Instruction register<br>12 bits]
     IR -->|opcode| CU[Control unit<br>FSM]
     IR -->|address| RAM[Data RAM<br>256 × 8]
-    IR -->|jump target| PC
-    RAM --> ALU[ALU<br>ADD SUB AND PASS]
-    AC[Accumulator<br>and flags Z, C] --> ALU
-    ALU --> AC
+    RAM --> ALU[ALU<br>ADD, SUB, AND, PASS]
+    ALU --> AC[Accumulator<br>and flags Z, C]
     AC -->|store| RAM
-    AC -->|Z| CU
+    IR -->|jump| PC
 ```
 
+- The ALU combines the accumulator with the RAM output. The control unit reads the Z flag to decide a `JZ`.
 - One clock and one synchronous, active-high reset drive every register.
 - Each instruction takes three cycles: **FETCH**, **DECODE**, **EXECUTE**. `HLT` leads to a fourth state, **HALT**, that only a reset can leave.
 - The RAM reads and writes on the clock edge. A read during a write returns the old value, which matches the "old data" mode of a Cyclone IV M9K block.
